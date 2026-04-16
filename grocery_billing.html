@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GroceryBill — Smart Billing System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --crimson: #c0392b;
+      --crimson-deep: #7b0e0e;
+      --crimson-light: #e74c3c;
+      --ember: #ff6b35;
+      --black: #080808;
+      --charcoal: #111111;
+      --ash: #1e1e1e;
+      --smoke: #2a2a2a;
+      --mist: #3d3d3d;
+      --silver: #a0a0a0;
+      --ghost: #d0d0d0;
+      --white: #f5f5f5;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--black);
+      font-family: 'DM Sans', sans-serif;
+      color: var(--white);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated gradient background ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 10% 20%, rgba(192,57,43,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 90% 80%, rgba(123,14,14,0.22) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 50% 50%, rgba(231,76,60,0.06) 0%, transparent 70%);
+      animation: bgPulse 8s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes bgPulse {
+      0%   { opacity: 0.7; transform: scale(1); }
+      100% { opacity: 1;   transform: scale(1.05); }
+    }
+
+    /* Floating particles */
+    .particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .particle {
+      position: absolute;
+      width: 2px; height: 2px;
+      background: var(--crimson-light);
+      border-radius: 50%;
+      animation: float linear infinite;
+      opacity: 0;
+    }
+    @keyframes float {
+      0%   { transform: translateY(100vh) translateX(0); opacity: 0; }
+      10%  { opacity: 0.6; }
+      90%  { opacity: 0.3; }
+      100% { transform: translateY(-10vh) translateX(var(--drift)); opacity: 0; }
+    }
+
+    /* ── Layout ── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px 80px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: slideDown 0.8s cubic-bezier(.23,1.01,.32,1) both;
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-40px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+    .logo-icon {
+      font-size: 2.4rem;
+      animation: bounce 2s ease-in-out infinite;
+    }
+    @keyframes bounce {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-6px); }
+    }
+    .logo-text {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.8rem, 6vw, 4.5rem);
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, var(--white) 0%, var(--crimson-light) 50%, var(--ember) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .tagline {
+      font-size: 0.85rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--silver);
+    }
+    .divider {
+      width: 80px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--crimson), transparent);
+      margin: 16px auto 0;
+      animation: expandW 1s 0.5s ease both;
+    }
+    @keyframes expandW {
+      from { width: 0; opacity: 0; }
+      to   { width: 80px; opacity: 1; }
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: linear-gradient(160deg, var(--charcoal) 0%, var(--ash) 100%);
+      border: 1px solid rgba(192,57,43,0.25);
+      border-radius: 20px;
+      padding: 40px 36px;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.03),
+        0 20px 60px rgba(0,0,0,0.6),
+        0 0 40px rgba(192,57,43,0.08);
+      animation: riseUp 0.9s 0.2s cubic-bezier(.23,1.01,.32,1) both;
+      position: relative;
+      overflow: hidden;
+    }
+    @keyframes riseUp {
+      from { opacity: 0; transform: translateY(50px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--crimson), var(--ember), var(--crimson), transparent);
+      animation: shimmer 3s linear infinite;
+      background-size: 200% 100%;
+    }
+    @keyframes shimmer {
+      0%   { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+
+    /* ── Section label ── */
+    .section-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--crimson-light);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-label::after {
+      content: ''; flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(192,57,43,0.4), transparent);
+    }
+
+    /* ── Item rows ── */
+    .item-row {
+      display: grid;
+      grid-template-columns: 1fr 160px;
+      gap: 12px;
+      margin-bottom: 16px;
+      animation: fadeIn 0.5s ease both;
+    }
+    .item-row:nth-child(2) { animation-delay: 0.1s; }
+    .item-row:nth-child(3) { animation-delay: 0.2s; }
+    .item-row:nth-child(4) { animation-delay: 0.3s; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateX(-16px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .input-group { display: flex; flex-direction: column; gap: 6px; }
+    .input-group label {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--silver);
+    }
+
+    input[type="text"], input[type="number"] {
+      background: var(--smoke);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+      width: 100%;
+    }
+    input[type="text"]::placeholder,
+    input[type="number"]::placeholder {
+      color: var(--mist);
+    }
+    input:focus {
+      border-color: var(--crimson);
+      background: var(--ash);
+      box-shadow: 0 0 0 3px rgba(192,57,43,0.15), inset 0 0 10px rgba(192,57,43,0.05);
+    }
+    input:focus + .focus-bar { width: 100%; }
+
+    /* Price inputs */
+    .price-wrap { position: relative; }
+    .rupee-symbol {
+      position: absolute;
+      left: 12px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--crimson-light);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+    .price-wrap input { padding-left: 28px; }
+
+    /* ── Calculate button ── */
+    .btn-calc {
+      width: 100%;
+      margin-top: 28px;
+      padding: 16px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.3rem;
+      letter-spacing: 0.12em;
+      color: var(--white);
+      background: linear-gradient(135deg, var(--crimson-deep) 0%, var(--crimson) 50%, var(--crimson-light) 100%);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.3s;
+      box-shadow: 0 4px 20px rgba(192,57,43,0.4);
+    }
+    .btn-calc::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--ember) 0%, var(--crimson) 100%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .btn-calc:hover::before { opacity: 1; }
+    .btn-calc:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(192,57,43,0.55); }
+    .btn-calc:active { transform: translateY(0); }
+    .btn-calc span { position: relative; z-index: 1; }
+
+    /* ── Receipt ── */
+    .receipt {
+      margin-top: 32px;
+      background: var(--black);
+      border: 1px solid rgba(192,57,43,0.2);
+      border-radius: 14px;
+      padding: 28px;
+      display: none;
+      animation: revealReceipt 0.6s cubic-bezier(.23,1.01,.32,1) both;
+      position: relative;
+      overflow: hidden;
+    }
+    .receipt.visible { display: block; }
+    @keyframes revealReceipt {
+      from { opacity: 0; transform: scaleY(0.8) translateY(20px); transform-origin: top; }
+      to   { opacity: 1; transform: scaleY(1) translateY(0); }
+    }
+    .receipt::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--crimson), transparent);
+    }
+
+    .receipt-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1rem;
+      letter-spacing: 0.25em;
+      color: var(--crimson-light);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.06);
+      font-size: 0.9rem;
+      color: var(--ghost);
+      opacity: 0;
+      transform: translateX(-10px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .receipt-row.show { opacity: 1; transform: translateX(0); }
+    .receipt-row .label { color: var(--silver); }
+    .receipt-row .value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      color: var(--white);
+    }
+
+    .receipt-row.gst .label { color: var(--ember); }
+    .receipt-row.gst .value { color: var(--ember); }
+
+    .receipt-total {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(192,57,43,0.35);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.5s ease 0.6s, transform 0.5s ease 0.6s;
+    }
+    .receipt-total.show { opacity: 1; transform: translateY(0); }
+    .receipt-total .t-label {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.2rem;
+      letter-spacing: 0.1em;
+      color: var(--white);
+    }
+    .receipt-total .t-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.6rem;
+      font-weight: 600;
+      background: linear-gradient(90deg, var(--crimson-light), var(--ember));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .pulse-ring {
+      position: absolute;
+      right: 20px; bottom: 20px;
+      width: 40px; height: 40px;
+      border: 2px solid var(--crimson);
+      border-radius: 50%;
+      opacity: 0;
+      animation: ringPulse 1.5s ease 1s both;
+    }
+    @keyframes ringPulse {
+      0%  { transform: scale(0); opacity: 0.8; }
+      100%{ transform: scale(2.5); opacity: 0; }
+    }
+
+    /* ── Reset button ── */
+    .btn-reset {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      color: var(--silver);
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .btn-reset:hover {
+      border-color: var(--crimson);
+      color: var(--crimson-light);
+      background: rgba(192,57,43,0.05);
+    }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 48px;
+      text-align: center;
+      animation: fadeIn 1s 1s ease both;
+    }
+    .footer p {
+      font-size: 0.8rem;
+      color: var(--mist);
+      letter-spacing: 0.05em;
+    }
+    .footer .made-with {
+      font-size: 0.85rem;
+      color: var(--silver);
+      margin-top: 6px;
+    }
+    .footer .made-with span.heart { animation: heartbeat 1.2s ease-in-out infinite; display: inline-block; }
+    @keyframes heartbeat {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.3); }
+    }
+    .footer .authors {
+      background: linear-gradient(90deg, var(--crimson-light), var(--ember));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 600;
+    }
+
+    /* ── Python badge ── */
+    .python-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(192,57,43,0.12);
+      border: 1px solid rgba(192,57,43,0.25);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--crimson-light);
+      margin-bottom: 24px;
+    }
+
+    /* ── Error shake ── */
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%,60% { transform: translateX(-8px); }
+      40%,80% { transform: translateX(8px); }
+    }
+    .shake { animation: shake 0.4s ease; }
+  </style>
+</head>
+<body>
+
+<!-- Floating particles -->
+<div class="particles" id="particles"></div>
+
+<div class="wrapper">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="logo-row">
+      <span class="logo-icon">🛒</span>
+      <span class="logo-text">GroceryBill</span>
+    </div>
+    <p class="tagline">Smart Billing System</p>
+    <div class="divider"></div>
+  </header>
+
+  <!-- Main card -->
+  <div class="card" id="mainCard">
+    <div class="section-label">Enter Item Details</div>
+
+    <!-- Item 1 -->
+    <div class="item-row">
+      <div class="input-group">
+        <label>Item 1 Name</label>
+        <input type="text" id="name1" placeholder="e.g. Rice" />
+      </div>
+      <div class="input-group">
+        <label>Price (₹)</label>
+        <div class="price-wrap">
+          <span class="rupee-symbol">₹</span>
+          <input type="number" id="price1" placeholder="0.00" min="0" step="0.01"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Item 2 -->
+    <div class="item-row">
+      <div class="input-group">
+        <label>Item 2 Name</label>
+        <input type="text" id="name2" placeholder="e.g. Milk" />
+      </div>
+      <div class="input-group">
+        <label>Price (₹)</label>
+        <div class="price-wrap">
+          <span class="rupee-symbol">₹</span>
+          <input type="number" id="price2" placeholder="0.00" min="0" step="0.01"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Item 3 -->
+    <div class="item-row">
+      <div class="input-group">
+        <label>Item 3 Name</label>
+        <input type="text" id="name3" placeholder="e.g. Bread" />
+      </div>
+      <div class="input-group">
+        <label>Price (₹)</label>
+        <div class="price-wrap">
+          <span class="rupee-symbol">₹</span>
+          <input type="number" id="price3" placeholder="0.00" min="0" step="0.01"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Button -->
+    <button class="btn-calc" onclick="calculateBill()">
+      <span>🧾 Calculate Bill</span>
+    </button>
+
+    <!-- Receipt -->
+    <div class="receipt" id="receipt">
+      <div class="receipt-title">— BILL RECEIPT —</div>
+
+      <div class="receipt-row" id="r1">
+        <span class="label" id="rLabel1">Item 1</span>
+        <span class="value" id="rVal1">₹0.00</span>
+      </div>
+      <div class="receipt-row" id="r2">
+        <span class="label" id="rLabel2">Item 2</span>
+        <span class="value" id="rVal2">₹0.00</span>
+      </div>
+      <div class="receipt-row" id="r3">
+        <span class="label" id="rLabel3">Item 3</span>
+        <span class="value" id="rVal3">₹0.00</span>
+      </div>
+      <div class="receipt-row" id="rSub">
+        <span class="label">Subtotal</span>
+        <span class="value" id="rSubVal">₹0.00</span>
+      </div>
+      <div class="receipt-row gst" id="rGst">
+        <span class="label">GST (5%)</span>
+        <span class="value" id="rGstVal">₹0.00</span>
+      </div>
+
+      <div class="receipt-total" id="rTotal">
+        <span class="t-label">TOTAL PAYABLE</span>
+        <span class="t-value" id="rTotalVal">₹0.00</span>
+      </div>
+      <div class="pulse-ring" id="pulseRing"></div>
+    </div>
+
+    <!-- Reset -->
+    <button class="btn-reset" id="resetBtn" onclick="resetForm()" style="display:none;">↺ Reset / New Bill</button>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>Grocery Store Billing System &mdash; GST @ 5%</p>
+    <p class="made-with">Made with <span class="heart">💌</span> by <span class="authors">Vishal &amp; Udit</span></p>
+  </footer>
+
+</div>
+
+<script>
+  /* ── Spawn particles ── */
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 3 + 1;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      animation-duration:${Math.random()*12+8}s;
+      animation-delay:${Math.random()*10}s;
+      --drift:${(Math.random()-0.5)*120}px;
+      opacity:0;
+    `;
+    container.appendChild(p);
+  }
+
+  /* ── Python billing logic (translated to JS) ── */
+  /*
+    Python equivalent:
+    price1 = float(input("Enter price of item 1: "))
+    price2 = float(input("Enter price of item 2: "))
+    price3 = float(input("Enter price of item 3: "))
+    subtotal = price1 + price2 + price3
+    gst = subtotal * 0.05
+    total = subtotal + gst
+    print(f"Subtotal: ₹{subtotal:.2f}")
+    print(f"GST (5%): ₹{gst:.2f}")
+    print(f"Total Payable: ₹{total:.2f}")
+  */
+
+  function fmt(n) {
+    return '₹' + n.toFixed(2);
+  }
+
+  function calculateBill() {
+    const n1 = document.getElementById('name1').value.trim() || 'Item 1';
+    const n2 = document.getElementById('name2').value.trim() || 'Item 2';
+    const n3 = document.getElementById('name3').value.trim() || 'Item 3';
+
+    const p1 = parseFloat(document.getElementById('price1').value);
+    const p2 = parseFloat(document.getElementById('price2').value);
+    const p3 = parseFloat(document.getElementById('price3').value);
+
+    // Validation
+    if (isNaN(p1) || isNaN(p2) || isNaN(p3) || p1 < 0 || p2 < 0 || p3 < 0) {
+      const card = document.getElementById('mainCard');
+      card.classList.remove('shake');
+      void card.offsetWidth;
+      card.classList.add('shake');
+      return;
+    }
+
+    // Python billing logic
+    const subtotal = p1 + p2 + p3;
+    const gst      = subtotal * 0.05;
+    const total    = subtotal + gst;
+
+    // Populate receipt
+    document.getElementById('rLabel1').textContent = n1;
+    document.getElementById('rLabel2').textContent = n2;
+    document.getElementById('rLabel3').textContent = n3;
+    document.getElementById('rVal1').textContent   = fmt(p1);
+    document.getElementById('rVal2').textContent   = fmt(p2);
+    document.getElementById('rVal3').textContent   = fmt(p3);
+    document.getElementById('rSubVal').textContent = fmt(subtotal);
+    document.getElementById('rGstVal').textContent = fmt(gst);
+    document.getElementById('rTotalVal').textContent = fmt(total);
+
+    // Show receipt
+    const receipt = document.getElementById('receipt');
+    receipt.classList.add('visible');
+    receipt.style.animation = 'none';
+    void receipt.offsetWidth;
+    receipt.style.animation = '';
+
+    // Stagger rows in
+    const rows = ['r1','r2','r3','rSub','rGst'];
+    rows.forEach((id, i) => {
+      const el = document.getElementById(id);
+      el.classList.remove('show');
+      setTimeout(() => el.classList.add('show'), 100 + i * 110);
+    });
+    setTimeout(() => {
+      document.getElementById('rTotal').classList.add('show');
+    }, 750);
+
+    // Reset pulse ring
+    const ring = document.getElementById('pulseRing');
+    ring.style.animation = 'none';
+    void ring.offsetWidth;
+    ring.style.animation = 'ringPulse 1.5s ease 0.8s both';
+
+    // Show reset button
+    document.getElementById('resetBtn').style.display = 'block';
+  }
+
+  function resetForm() {
+    ['name1','name2','name3','price1','price2','price3'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    const receipt = document.getElementById('receipt');
+    receipt.classList.remove('visible');
+    ['r1','r2','r3','rSub','rGst','rTotal'].forEach(id =>
+      document.getElementById(id).classList.remove('show')
+    );
+    document.getElementById('resetBtn').style.display = 'none';
+    document.getElementById('name1').focus();
+  }
+
+  /* Allow Enter key to trigger calculation */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') calculateBill();
+  });
+</script>
+</body>
+</html>
